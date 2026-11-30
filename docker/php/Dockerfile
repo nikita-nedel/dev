@@ -29,6 +29,7 @@ ADD ./conf/www.conf /usr/local/etc/php-fpm.d/www.conf
 RUN apk add --no-cache libzip-dev
 RUN docker-php-ext-configure zip
 RUN docker-php-ext-install opcache zip
+RUN docker-php-ext-install exif
 
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 

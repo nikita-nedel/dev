@@ -10,7 +10,7 @@ COMPOSER = $(PHP_CONT) composer
 SYMFONY  = $(PHP) bin/console
 NPM      = $(PHP_CONT) npm
 
-.PHONY: help build up start down logs sh bash composer vendor sf test npm-install npm-build npm-watch npm-dev migrate migration test test-db check check-schema
+.PHONY: help build up start down logs sh bash composer vendor sf test npm-install npm-build npm-watch npm-dev migrate migration test test-db check check-schema media-init media-check
 
 ## —— 🎵 🐳 The Symfony Docker Makefile 🐳 🎵 ——————————————————————————————————
 help: ## Outputs this help screen
@@ -31,6 +31,7 @@ start: ## Full project bootstrap: docker, deps, assets, migrations
 	@$(MAKE) npm-install
 	@$(MAKE) npm-build
 	@$(MAKE) migrate
+	@$(MAKE) media-init
 
 down: ## Stop the docker hub
 	@$(DOCKER_COMP) down --remove-orphans
@@ -92,3 +93,9 @@ migrate:
 
 migration:
 	@$(SYMFONY) make:migration --no-interaction
+
+media-init:
+	@$(SYMFONY) app:media:storage
+
+media-check:
+	@$(SYMFONY) app:media:storage --check
