@@ -10,7 +10,7 @@ COMPOSER = $(PHP_CONT) composer
 SYMFONY  = $(PHP) bin/console
 NPM      = $(PHP_CONT) npm
 
-.PHONY: help build up start down logs sh bash composer vendor sf test npm-install npm-build npm-watch npm-dev migrate migration test test-db check check-schema
+.PHONY: help build up start down logs sh bash composer vendor sf test npm-install npm-build npm-watch npm-dev migrate migration test test-db check check-schema media-init media-check
 
 ## —— 🎵 🐳 The Symfony Docker Makefile 🐳 🎵 ——————————————————————————————————
 help: ## Outputs this help screen
@@ -21,8 +21,10 @@ help: ## Outputs this help screen
 build: ## Builds the Docker images
 	@$(DOCKER_COMP) build
 
-up: ## Start the docker hub in detached mode (no logs)
+up: ## Start the docker hub in detached mode and init the S3 bucket
 	$(DOCKER_COMP) up -d --remove-orphans
+	@$(DOCKER_COMP) exec -T php php bin/console app:media:storage || \
+		echo "S3 init skipped — run 'make media-init' after composer install"
 
 start: ## Full project bootstrap: docker, deps, assets, migrations
 	@$(MAKE) build
@@ -31,6 +33,7 @@ start: ## Full project bootstrap: docker, deps, assets, migrations
 	@$(MAKE) npm-install
 	@$(MAKE) npm-build
 	@$(MAKE) migrate
+	@$(MAKE) media-init
 
 down: ## Stop the docker hub
 	@$(DOCKER_COMP) down --remove-orphans
@@ -92,3 +95,9 @@ migrate:
 
 migration:
 	@$(SYMFONY) make:migration --no-interaction
+
+media-init:
+	@$(SYMFONY) app:media:storage
+
+media-check:
+	@$(SYMFONY) app:media:storage --check

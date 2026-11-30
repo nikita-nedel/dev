@@ -30,7 +30,11 @@ services:
     volumes:
       - ./:/app
     depends_on:
-      - base-db
+      base-db:
+        condition: service_started
+      minio:
+        condition: service_healthy
+
   base-db:
     image: postgres:16.1-alpine3.19
     volumes:
@@ -68,31 +72,25 @@ services:
         condition: service_started
       rabbitmq:
         condition: service_healthy
-#  localstack:
-#    image: localstack/localstack:3.7
-#    container_name: ons-localstack
-#    ports:
-#      - '4566:4566'
-#      - '4510-4559:4510-4559'
-#    environment:
-#      DEBUG: '1'
-#      SERVICES: 'sqs,s3'
-#      AWS_DEFAULT_REGION: '${AWS_REGION:-us-east-1}'
-#      AWS_REGION: '${AWS_REGION:-us-east-1}'
-#      LOCALSTACK_HOST: '${LOCALSTACK_URL:-host.docker.internal}'
-#      SKIP_SSL_CERT_DOWNLOAD: '1'
-#      PERSISTENCE: '1'
-#    volumes:
-#      - ${BASE_DIR:-./docker}/localstack:/var/lib/localstack
-#      - /var/run/docker.sock:/var/run/docker.sock
-#    env_file:
-#      - ./.env.local
-#    networks:
-#      default:
-#        aliases:
-#          - ${LOCALSTACK_URL:-localstack}
-#          - sqs.us-east-1.${LOCALSTACK_URL:-localstack}
-#          - sqs.us-east-1.host.docker.internal
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    container_name: ons-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: '${MINIO_ROOT_USER:-minioadmin}'
+      MINIO_ROOT_PASSWORD: '${MINIO_ROOT_PASSWORD:-minioadmin}'
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ['CMD', 'silo', 'healthcheck', 'ready']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
 #  maildev:
 #    image: axllent/mailpit:v1.20
@@ -130,3 +128,4 @@ volumes:
   postgres_data:
   rabbitmq_data:
   elasticsearch_data:
+  minio_data:

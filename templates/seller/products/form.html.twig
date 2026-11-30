@@ -54,6 +54,10 @@
         {{ form_end(form) }}
     </div>
 
+    {% if product %}
+        {% include 'seller/products/_images.html.twig' %}
+    {% endif %}
+
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const button = document.getElementById('generate-sku');
