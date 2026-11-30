@@ -48,7 +48,7 @@ final readonly class ImageUploader
 
         $width = (int) $info[0];
         $height = (int) $info[1];
-        $mimeType = (string) ($info['mime'] ?? '');
+        $mimeType = $info['mime'];
 
         if (!in_array($mimeType, self::ALLOWED_MIME_TYPES, true)) {
             throw new DomainException('Поддерживаются только JPEG, PNG и WebP.');
