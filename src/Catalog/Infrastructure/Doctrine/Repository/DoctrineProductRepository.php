@@ -25,6 +25,11 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         $this->getEntityManager()->persist($product);
     }
 
+    public function flush(): void
+    {
+        $this->getEntityManager()->flush();
+    }
+
     public function findById(int $id): ?Product
     {
         return $this->find($id);

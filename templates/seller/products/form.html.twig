@@ -7,9 +7,17 @@
     <div class="admin-panel">
         <div class="admin-panel-header">
             <h2>{{ product ? 'Карточка товара' : 'Добавление товара' }}</h2>
-            <a href="{{ path('app_seller_products') }}" class="btn-admin-outline btn-sm">
-                <i class="bi bi-arrow-left"></i> Назад
-            </a>
+            <div style="display: flex; gap: 0.5rem;">
+                {% if product %}
+                    <a href="{{ path('app_seller_products_history', {id: product.id}) }}"
+                       class="btn-admin-outline btn-sm">
+                        <i class="bi bi-clock-history"></i> История
+                    </a>
+                {% endif %}
+                <a href="{{ path('app_seller_products') }}" class="btn-admin-outline btn-sm">
+                    <i class="bi bi-arrow-left"></i> Назад
+                </a>
+            </div>
         </div>
 
         {{ form_start(form, {attr: {class: 'admin-form'}}) }}

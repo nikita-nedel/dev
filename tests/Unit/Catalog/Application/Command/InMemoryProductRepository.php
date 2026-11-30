@@ -20,6 +20,10 @@ final class InMemoryProductRepository implements ProductRepositoryInterface
         $this->products[] = $product;
     }
 
+    public function flush(): void
+    {
+    }
+
     public function findById(int $id): ?Product
     {
         foreach ($this->products as $product) {

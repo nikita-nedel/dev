@@ -62,6 +62,12 @@ services:
     App\Export\Domain\Repository\ExportFileRepositoryInterface:
         alias: App\Export\Infrastructure\Doctrine\Repository\DoctrineExportFileRepository
 
+    App\Catalog\Domain\Repository\ProductHistoryRepositoryInterface:
+        alias: App\Catalog\Infrastructure\Doctrine\Repository\DoctrineProductHistoryRepository
+
+    App\Catalog\Application\Event\ProductEventPublisherInterface:
+        alias: App\Catalog\Infrastructure\Event\SymfonyProductEventPublisher
+
     App\Catalog\Domain\Repository\ProductRepositoryInterface:
         alias: App\Catalog\Infrastructure\Doctrine\Repository\DoctrineProductRepository
 
@@ -84,6 +90,12 @@ services:
             tags: [ 'app.export.writer' ]
         App\Export\Application\Port\ExportCriteriaFactoryInterface:
             tags: [ 'app.export.criteria_factory' ]
+        App\Catalog\Application\History\ProductHistoryMapperInterface:
+            tags: [ 'app.product_history_mapper' ]
+
+    App\Catalog\Application\History\ProductHistoryRecorder:
+        arguments:
+            $mappers: !tagged_iterator app.product_history_mapper
 
     App\Export\Application\Criteria\ExportCriteriaResolver:
         arguments:

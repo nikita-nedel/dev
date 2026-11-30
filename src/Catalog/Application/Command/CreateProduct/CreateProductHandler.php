@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application\Command\CreateProduct;
 
+use App\Catalog\Application\Event\ProductEventPublisherInterface;
 use App\Catalog\Domain\Model\Product;
 use App\Catalog\Domain\Repository\ProductRepositoryInterface;
 use App\Catalog\Domain\ValueObject\Sku;
@@ -13,6 +14,7 @@ final readonly class CreateProductHandler
 {
     public function __construct(
         private ProductRepositoryInterface $products,
+        private ProductEventPublisherInterface $events,
         private TransactionManagerInterface $transactions,
     ) {
     }
@@ -34,7 +36,11 @@ final readonly class CreateProductHandler
             description: $command->description,
         );
 
-        $this->transactions->transactional(fn () => $this->products->add($product));
+        $this->transactions->transactional(function () use ($product, $command): void {
+            $this->products->add($product);
+            $this->products->flush();
+            $this->events->publish($product, $command->actor);
+        });
 
         return $product;
     }

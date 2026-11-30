@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Application\Command\UpdateProduct;
 
+use App\Catalog\Application\Event\ProductEventPublisherInterface;
 use App\Catalog\Domain\Model\Product;
 use App\Catalog\Domain\Repository\ProductRepositoryInterface;
 use App\Catalog\Domain\ValueObject\Sku;
@@ -13,6 +14,7 @@ final readonly class UpdateProductHandler
 {
     public function __construct(
         private ProductRepositoryInterface $products,
+        private ProductEventPublisherInterface $events,
         private TransactionManagerInterface $transactions,
     ) {
     }
@@ -37,6 +39,8 @@ final readonly class UpdateProductHandler
             if ($product->getCategory()->getId() !== $command->category->getId()) {
                 $product->changeCategory($command->category);
             }
+
+            $this->events->publish($product, $command->actor);
         });
 
         return $product;
