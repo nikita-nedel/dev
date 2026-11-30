@@ -111,7 +111,6 @@ final readonly class ImageUploader
 
             $this->transactions->transactional(function () use ($asset): void {
                 $this->assets->add($asset);
-                $this->assets->flush();
             });
 
             return $asset;
@@ -130,7 +129,6 @@ final readonly class ImageUploader
 
         $this->transactions->transactional(function () use ($asset): void {
             $this->assets->remove($asset);
-            $this->assets->flush();
         });
     }
 

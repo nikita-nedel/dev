@@ -13,9 +13,12 @@ use App\Catalog\Domain\Event\ProductPublished;
 use App\Catalog\Domain\Event\ProductRenamed;
 use App\Catalog\Domain\Event\ProductSkuChanged;
 use App\Catalog\Domain\ValueObject\Sku;
+use App\Media\Domain\Model\MediaAsset;
 use App\Shared\Domain\Event\RecordsEvents;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\ValueObject\Money;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -32,6 +35,7 @@ class Product
     public const int NAME_MAX_LENGTH = 200;
     public const int DESCRIPTION_MAX_LENGTH = 5000;
     public const int MAX_PRICE_AMOUNT = 999_999_999;
+    public const int MAX_IMAGES = 10;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -66,6 +70,11 @@ class Product
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
+    /** @var Collection<int, ProductImage> */
+    #[ORM\OneToMany(targetEntity: ProductImage::class, mappedBy: 'product', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
+    private Collection $images;
+
     private function __construct(
         #[ORM\Column]
         private int $shopId,
@@ -89,6 +98,7 @@ class Product
         $this->description = self::normalizeDescription($description);
         $this->createdAt = $now;
         $this->updatedAt = $now;
+        $this->images = new ArrayCollection();
 
         $this->recordEvent(new ProductCreated(
             name: $this->name,
@@ -293,6 +303,64 @@ class Product
     public function getUpdatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    public function addImage(MediaAsset $media, ?string $alt = null): ProductImage
+    {
+        $this->assertEditable();
+
+        if ($this->images->count() >= self::MAX_IMAGES) {
+            throw new DomainException(sprintf('У товара может быть не больше %d фотографий.', self::MAX_IMAGES));
+        }
+
+        $position = 0;
+        foreach ($this->images as $existing) {
+            $position = max($position, $existing->getPosition() + 1);
+        }
+
+        $image = new ProductImage($this, $media, $alt, $position);
+        $this->images->add($image);
+        $this->touch();
+
+        return $image;
+    }
+
+    public function removeImage(ProductImage $image): void
+    {
+        $this->assertEditable();
+
+        if (!$this->images->contains($image)) {
+            return;
+        }
+
+        $this->images->removeElement($image);
+        $this->touch();
+    }
+
+    public function findImage(int $imageId): ?ProductImage
+    {
+        foreach ($this->images as $image) {
+            if ($image->getId() === $imageId) {
+                return $image;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return Collection<int, ProductImage>
+     */
+    public function getImages(): Collection
+    {
+        return $this->images;
+    }
+
+    public function getPrimaryImage(): ?ProductImage
+    {
+        $image = $this->images->first();
+
+        return false === $image ? null : $image;
     }
 
     private function touch(): void

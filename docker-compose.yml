@@ -32,7 +32,7 @@ services:
     depends_on:
       base-db:
         condition: service_started
-      localstack:
+      minio:
         condition: service_healthy
 
   base-db:
@@ -73,38 +73,24 @@ services:
       rabbitmq:
         condition: service_healthy
 
-  localstack:
-    image: localstack/localstack:4.14.0
-    container_name: ons-localstack
-    ports:
-      - '4566:4566'
-      - '4510-4559:4510-4559'
+  minio:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    container_name: ons-minio
+    command: server /data --console-address ":9001"
     environment:
-      SERVICES: 's3'
-      DEBUG: '0'
-      AWS_DEFAULT_REGION: '${AWS_REGION:-us-east-1}'
-      AWS_REGION: '${AWS_REGION:-us-east-1}'
-#      LOCALSTACK_HOST: '${LOCALSTACK_URL:-host.docker.internal}'
-      LOCALSTACK_HOST: 'localstack:4566'
-#      SKIP_SSL_CERT_DOWNLOAD: '1'
-      PERSISTENCE: '1'
+      MINIO_ROOT_USER: '${MINIO_ROOT_USER:-minioadmin}'
+      MINIO_ROOT_PASSWORD: '${MINIO_ROOT_PASSWORD:-minioadmin}'
+    ports:
+      - '9000:9000'
+      - '9001:9001'
     volumes:
-      - localstack_data:/var/lib/localstack
-#      - /var/run/docker.sock:/var/run/docker.sock
-    env_file:
-      - ./.env.local
+      - minio_data:/data
     healthcheck:
-      test: [ 'CMD-SHELL', 'awslocal s3 ls >/dev/null 2>&1 || exit 1' ]
+      test: ['CMD', 'silo', 'healthcheck', 'ready']
       interval: 5s
       timeout: 5s
-      retries: 30
+      retries: 20
       start_period: 10s
-    networks:
-      default:
-        aliases:
-          - ${LOCALSTACK_URL:-localstack}
-          - sqs.us-east-1.${LOCALSTACK_URL:-localstack}
-          - sqs.us-east-1.host.docker.internal
 
 #  maildev:
 #    image: axllent/mailpit:v1.20
@@ -142,4 +128,4 @@ volumes:
   postgres_data:
   rabbitmq_data:
   elasticsearch_data:
-  localstack_data:
+  minio_data:

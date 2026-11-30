@@ -1,0 +1,50 @@
+<div class="admin-panel" style="margin-top: 1rem;">
+    <div class="admin-panel-header">
+        <h2>Фотографии</h2>
+    </div>
+
+    <div style="padding: 1.25rem 1.5rem;">
+        {% if product.images is not empty %}
+            <div style="display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+                {% for image in product.images %}
+                    <figure style="margin: 0; width: 140px;">
+                        <img src="{{ media_url(image.media, 'thumb') }}"
+                             alt="{{ image.alt ?? product.name }}"
+                             width="140" height="140"
+                             loading="lazy"
+                             style="width: 140px; height: 140px; object-fit: cover; border-radius: 8px;">
+
+                        <form method="post"
+                              action="{{ path('app_seller_product_images_delete', {id: product.id, imageId: image.id}) }}"
+                              style="margin-top: 0.35rem;">
+                            <input type="hidden" name="_token"
+                                   value="{{ csrf_token('product_image_delete_' ~ product.id ~ '_' ~ image.id) }}">
+                            <button type="submit" class="btn-admin-outline btn-sm">Удалить</button>
+                        </form>
+                    </figure>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="margin-top: 0;">Фотографий пока нет.</p>
+        {% endif %}
+
+        <form method="post"
+              action="{{ path('app_seller_product_images_upload', {id: product.id}) }}"
+              enctype="multipart/form-data"
+              style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end;">
+            <input type="hidden" name="_token" value="{{ csrf_token('product_images_' ~ product.id) }}">
+
+            <label style="display: flex; flex-direction: column; gap: 0.35rem;">
+                <span>Файл (JPEG, PNG, WebP, до 10 МБ)</span>
+                <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
+            </label>
+
+            <label style="display: flex; flex-direction: column; gap: 0.35rem;">
+                <span>Alt-текст</span>
+                <input type="text" name="alt" maxlength="160" placeholder="Например, вид сбоку">
+            </label>
+
+            <button type="submit" class="btn-admin-primary">Загрузить</button>
+        </form>
+    </div>
+</div>

@@ -21,8 +21,10 @@ help: ## Outputs this help screen
 build: ## Builds the Docker images
 	@$(DOCKER_COMP) build
 
-up: ## Start the docker hub in detached mode (no logs)
+up: ## Start the docker hub in detached mode and init the S3 bucket
 	$(DOCKER_COMP) up -d --remove-orphans
+	@$(DOCKER_COMP) exec -T php php bin/console app:media:storage || \
+		echo "S3 init skipped — run 'make media-init' after composer install"
 
 start: ## Full project bootstrap: docker, deps, assets, migrations
 	@$(MAKE) build

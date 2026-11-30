@@ -185,10 +185,7 @@ HELP);
                 continue;
             }
 
-            $principal = $statement['Principal'] ?? null;
-            $isPublic = '*' === $principal || (is_array($principal) && in_array('*', $principal, true));
-
-            if (!$isPublic) {
+            if (!$this->isPublicPrincipal($statement['Principal'] ?? null)) {
                 continue;
             }
 
@@ -201,6 +198,25 @@ HELP);
             }
 
             return true;
+        }
+
+        return false;
+    }
+
+    private function isPublicPrincipal(mixed $principal): bool
+    {
+        if ('*' === $principal) {
+            return true;
+        }
+
+        if (!is_array($principal)) {
+            return false;
+        }
+
+        foreach ($principal as $value) {
+            if ($this->isPublicPrincipal($value)) {
+                return true;
+            }
         }
 
         return false;
