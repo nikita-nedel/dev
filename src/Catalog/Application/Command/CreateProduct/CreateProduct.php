@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Catalog\Application\Command\CreateProduct;
 
 use App\Catalog\Domain\Model\Category;
+use App\Shared\Domain\ValueObject\Actor;
 use App\Shared\Domain\ValueObject\Money;
 
 final readonly class CreateProduct
@@ -15,6 +16,7 @@ final readonly class CreateProduct
         public string $name,
         public string $sku,
         public Money $price,
+        public Actor $actor,
         public ?string $description = null,
     ) {
     }

@@ -11,6 +11,8 @@ interface ProductRepositoryInterface
 {
     public function add(Product $product): void;
 
+    public function flush(): void;
+
     public function findById(int $id): ?Product;
 
     /**

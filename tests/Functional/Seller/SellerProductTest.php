@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Seller;
 
 use App\Catalog\Domain\Model\Product;
+use App\Catalog\Domain\Model\ProductHistory;
 use App\Catalog\Domain\Model\ProductStatus;
 use App\Catalog\Domain\ValueObject\Sku;
 use App\Identity\Domain\Model\Seller;
@@ -83,6 +84,22 @@ final class SellerProductTest extends FunctionalTestCase
         self::assertSame(
             ProductStatus::Archived,
             $this->em()->getRepository(Product::class)->find($productId)?->getStatus(),
+        );
+
+        $this->client->request('GET', '/seller/products/' . $productId . '/history');
+        self::assertResponseIsSuccessful();
+
+        $content = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('Создан', $content);
+        self::assertStringContainsString('Изменён', $content);
+        self::assertStringContainsString('Опубликован', $content);
+        self::assertStringContainsString('В архив', $content);
+        self::assertStringContainsString('seller@example.com', $content);
+
+        $this->em()->clear();
+        self::assertCount(
+            4,
+            $this->em()->getRepository(ProductHistory::class)->findBy(['productId' => $productId]),
         );
 
         $this->client->request('GET', '/seller/products/' . $productId . '/edit');

@@ -4,7 +4,16 @@ declare(strict_types=1);
 
 namespace App\Catalog\Domain\Model;
 
+use App\Catalog\Domain\Event\ProductArchived;
+use App\Catalog\Domain\Event\ProductCategoryChanged;
+use App\Catalog\Domain\Event\ProductCreated;
+use App\Catalog\Domain\Event\ProductDescriptionChanged;
+use App\Catalog\Domain\Event\ProductPriceChanged;
+use App\Catalog\Domain\Event\ProductPublished;
+use App\Catalog\Domain\Event\ProductRenamed;
+use App\Catalog\Domain\Event\ProductSkuChanged;
 use App\Catalog\Domain\ValueObject\Sku;
+use App\Shared\Domain\Event\RecordsEvents;
 use App\Shared\Domain\Exception\DomainException;
 use App\Shared\Domain\ValueObject\Money;
 use Doctrine\DBAL\Types\Types;
@@ -17,6 +26,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_product_category_status', columns: ['category_id', 'status'])]
 class Product
 {
+    use RecordsEvents;
+
     public const string CURRENCY = 'BYN';
     public const int NAME_MAX_LENGTH = 200;
     public const int DESCRIPTION_MAX_LENGTH = 5000;
@@ -78,6 +89,14 @@ class Product
         $this->description = self::normalizeDescription($description);
         $this->createdAt = $now;
         $this->updatedAt = $now;
+
+        $this->recordEvent(new ProductCreated(
+            name: $this->name,
+            sku: $this->sku,
+            price: $price,
+            description: $this->description,
+            categoryName: $category->getName(),
+        ));
     }
 
     public static function create(
@@ -94,15 +113,35 @@ class Product
     public function rename(string $name): void
     {
         $this->assertEditable();
-        $this->name = self::normalizeName($name);
+
+        $name = self::normalizeName($name);
+
+        if ($name === $this->name) {
+            return;
+        }
+
+        $oldName = $this->name;
+        $this->name = $name;
         $this->touch();
+
+        $this->recordEvent(new ProductRenamed($oldName, $name));
     }
 
     public function changeSku(Sku $sku): void
     {
         $this->assertEditable();
-        $this->sku = $sku->value();
+
+        $skuValue = $sku->value();
+
+        if ($skuValue === $this->sku) {
+            return;
+        }
+
+        $oldSku = $this->sku;
+        $this->sku = $skuValue;
         $this->touch();
+
+        $this->recordEvent(new ProductSkuChanged($oldSku, $skuValue));
     }
 
     public function changePrice(Money $price): void
@@ -110,16 +149,34 @@ class Product
         $this->assertEditable();
         self::guardPrice($price);
 
+        $oldPrice = $this->getPrice();
+
+        if ($price->equals($oldPrice)) {
+            return;
+        }
+
         $this->priceAmount = $price->amount();
         $this->priceCurrency = $price->currency();
         $this->touch();
+
+        $this->recordEvent(new ProductPriceChanged($oldPrice, $price));
     }
 
     public function changeDescription(?string $description): void
     {
         $this->assertEditable();
-        $this->description = self::normalizeDescription($description);
+
+        $description = self::normalizeDescription($description);
+
+        if ($description === $this->description) {
+            return;
+        }
+
+        $oldDescription = $this->description;
+        $this->description = $description;
         $this->touch();
+
+        $this->recordEvent(new ProductDescriptionChanged($oldDescription, $description));
     }
 
     public function changeCategory(Category $category): void
@@ -127,8 +184,15 @@ class Product
         $this->assertEditable();
         self::guardCategory($category);
 
+        if (null !== $category->getId() && $category->getId() === $this->category->getId()) {
+            return;
+        }
+
+        $oldCategoryName = $this->category->getName();
         $this->category = $category;
         $this->touch();
+
+        $this->recordEvent(new ProductCategoryChanged($oldCategoryName, $category->getName()));
     }
 
     public function publish(): void
@@ -139,8 +203,11 @@ class Product
             throw new DomainException('Опубликовать можно только черновик.');
         }
 
+        $fromStatus = $this->status;
         $this->status = ProductStatus::Active;
         $this->touch();
+
+        $this->recordEvent(new ProductPublished($fromStatus));
     }
 
     public function archive(): void
@@ -149,8 +216,11 @@ class Product
             throw new DomainException('Товар уже в архиве.');
         }
 
+        $fromStatus = $this->status;
         $this->status = ProductStatus::Archived;
         $this->touch();
+
+        $this->recordEvent(new ProductArchived($fromStatus));
     }
 
     public function assertEditable(): void

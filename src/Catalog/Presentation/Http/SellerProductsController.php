@@ -12,16 +12,19 @@ use App\Catalog\Application\Command\PublishProduct\PublishProduct;
 use App\Catalog\Application\Command\PublishProduct\PublishProductHandler;
 use App\Catalog\Application\Command\UpdateProduct\UpdateProduct;
 use App\Catalog\Application\Command\UpdateProduct\UpdateProductHandler;
+use App\Catalog\Application\ReadModel\ProductHistoryRow;
 use App\Catalog\Application\Service\GenerateSkuService;
 use App\Catalog\Domain\Model\Category;
 use App\Catalog\Domain\Model\Product;
 use App\Catalog\Domain\Repository\CategoryRepositoryInterface;
+use App\Catalog\Domain\Repository\ProductHistoryRepositoryInterface;
 use App\Catalog\Domain\Repository\ProductRepositoryInterface;
 use App\Catalog\Presentation\Http\Form\ProductFormData;
 use App\Catalog\Presentation\Http\Form\ProductFormType;
 use App\Identity\Domain\Model\Seller;
 use App\Seller\Domain\Model\Shop;
 use App\Seller\Domain\Repository\ShopRepositoryInterface;
+use App\Shared\Domain\ValueObject\Actor;
 use App\Shared\Domain\ValueObject\Money;
 use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -137,6 +140,7 @@ final class SellerProductsController extends AbstractController
                     name: $data->name,
                     sku: $data->sku,
                     price: Money::fromDecimalString($data->price, Product::CURRENCY),
+                    actor: $this->actor($seller),
                     description: $data->description,
                 ));
 
@@ -188,6 +192,7 @@ final class SellerProductsController extends AbstractController
                     name: $data->name,
                     sku: $data->sku,
                     price: Money::fromDecimalString($data->price, Product::CURRENCY),
+                    actor: $this->actor($seller),
                     description: $data->description,
                 ));
 
@@ -205,6 +210,23 @@ final class SellerProductsController extends AbstractController
         ]);
     }
 
+    #[Route('/products/{id}/history', name: 'products_history', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function history(int $id, ProductHistoryRepositoryInterface $history): Response
+    {
+        $seller = $this->requireSeller();
+        [$product] = $this->requireOwnedProductWithShop($id, $seller);
+
+        $rows = array_map(
+            ProductHistoryRow::fromHistory(...),
+            $history->findByProduct((int) $product->getId()),
+        );
+
+        return $this->render('seller/products/history.html.twig', [
+            'product' => $product,
+            'rows' => $rows,
+        ]);
+    }
+
     #[Route('/products/{id}/publish', name: 'products_publish', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function publish(int $id, Request $request): Response
     {
@@ -216,7 +238,7 @@ final class SellerProductsController extends AbstractController
         }
 
         try {
-            ($this->publishProduct)(new PublishProduct($product));
+            ($this->publishProduct)(new PublishProduct($product, $this->actor($seller)));
             $this->addFlash('success', 'Товар опубликован.');
         } catch (\RuntimeException $exception) {
             $this->addFlash('error', $exception->getMessage());
@@ -236,7 +258,7 @@ final class SellerProductsController extends AbstractController
         }
 
         try {
-            ($this->archiveProduct)(new ArchiveProduct($product));
+            ($this->archiveProduct)(new ArchiveProduct($product, $this->actor($seller)));
             $this->addFlash('success', 'Товар убран в архив.');
         } catch (\RuntimeException $exception) {
             $this->addFlash('error', $exception->getMessage());
@@ -254,6 +276,11 @@ final class SellerProductsController extends AbstractController
         }
 
         return $seller;
+    }
+
+    private function actor(Seller $seller): Actor
+    {
+        return Actor::seller((int) $seller->getId(), (string) $seller->getEmail());
     }
 
     /**

@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Catalog\Domain\Model;
 
+use App\Catalog\Domain\Event\ProductArchived;
+use App\Catalog\Domain\Event\ProductCategoryChanged;
+use App\Catalog\Domain\Event\ProductCreated;
+use App\Catalog\Domain\Event\ProductDescriptionChanged;
+use App\Catalog\Domain\Event\ProductPriceChanged;
+use App\Catalog\Domain\Event\ProductPublished;
+use App\Catalog\Domain\Event\ProductRenamed;
+use App\Catalog\Domain\Event\ProductSkuChanged;
 use App\Catalog\Domain\Model\Category;
 use App\Catalog\Domain\Model\Product;
 use App\Catalog\Domain\Model\ProductStatus;
@@ -104,6 +112,48 @@ final class ProductTest extends TestCase
             sku: Sku::fromString('SKU-001'),
             price: Money::of(1000, 'BYN'),
         );
+    }
+
+    public function testCreateRecordsProductCreatedEvent(): void
+    {
+        $product = $this->product();
+
+        $events = $product->pullDomainEvents();
+
+        self::assertCount(1, $events);
+        self::assertInstanceOf(ProductCreated::class, $events[0]);
+        self::assertSame('Одежда', $events[0]->categoryName);
+    }
+
+    public function testRecordsOnlyRealChanges(): void
+    {
+        $product = $this->product();
+        $product->pullDomainEvents();
+
+        $product->rename('Товар');
+        $product->changePrice(Money::of(1000, 'BYN'));
+        $product->changeDescription(null);
+
+        self::assertSame([], $product->pullDomainEvents());
+
+        $product->rename('Новый товар');
+        $product->changePrice(Money::of(1500, 'BYN'));
+        $product->changeDescription('Описание');
+        $product->changeSku(Sku::fromString('SKU-002'));
+        $product->changeCategory(Category::create(null, 'Обувь', 'obuv'));
+        $product->publish();
+        $product->archive();
+
+        $events = $product->pullDomainEvents();
+
+        self::assertCount(7, $events);
+        self::assertInstanceOf(ProductRenamed::class, $events[0]);
+        self::assertInstanceOf(ProductPriceChanged::class, $events[1]);
+        self::assertInstanceOf(ProductDescriptionChanged::class, $events[2]);
+        self::assertInstanceOf(ProductSkuChanged::class, $events[3]);
+        self::assertInstanceOf(ProductCategoryChanged::class, $events[4]);
+        self::assertInstanceOf(ProductPublished::class, $events[5]);
+        self::assertInstanceOf(ProductArchived::class, $events[6]);
     }
 
     private function category(): Category

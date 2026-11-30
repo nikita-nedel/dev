@@ -1,0 +1,60 @@
+{% extends 'seller/layout.html.twig' %}
+
+{% block title %}История изменений{% endblock %}
+{% block page_title %}История изменений{% endblock %}
+
+{% block seller_body %}
+    <div class="admin-panel">
+        <div class="admin-panel-header">
+            <div>
+                <h2>{{ product.name }}</h2>
+                <div class="client-id">Арт. {{ product.sku }}</div>
+            </div>
+            <a href="{{ path('app_seller_products') }}" class="btn-admin-outline btn-sm">
+                <i class="bi bi-arrow-left"></i> К товарам
+            </a>
+        </div>
+
+        {% if rows is empty %}
+            <div class="clients-empty">
+                <i class="bi bi-clock-history"></i>
+                <p>История пуста</p>
+                <span>Изменения появятся после первого сохранения.</span>
+            </div>
+        {% else %}
+            <div class="table-responsive">
+                <table class="orders-table">
+                    <thead>
+                    <tr>
+                        <th>Когда</th>
+                        <th>Действие</th>
+                        <th>Кто</th>
+                        <th>Что изменилось</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <td style="white-space: nowrap;">{{ row.occurredAt }}</td>
+                            <td>
+                                <span class="badge-status {{ row.badgeClass }}">{{ row.actionLabel }}</span>
+                            </td>
+                            <td>{{ row.actorLabel }}</td>
+                            <td>
+                                <ul style="margin: 0; padding-left: 1.1rem;">
+                                    {% for change in row.changes %}
+                                        <li>
+                                            <strong>{{ change.label }}:</strong>
+                                            {% if change.from is not null %}{{ change.from }} → {% endif %}{{ change.to }}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

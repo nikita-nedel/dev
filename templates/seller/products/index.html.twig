@@ -54,6 +54,11 @@
                             </td>
                             <td style="text-align: right;">
                                 <div class="client-actions" style="justify-content: flex-end;">
+                                    <a href="{{ path('app_seller_products_history', {id: product.id}) }}"
+                                       class="btn-icon" title="История изменений">
+                                        <i class="bi bi-clock-history"></i>
+                                    </a>
+
                                     {% if not product.archived %}
                                         <a href="{{ path('app_seller_products_edit', {id: product.id}) }}"
                                            class="btn-icon" title="Редактировать">
