@@ -20,33 +20,24 @@ class ProductImage
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\ManyToOne(targetEntity: Product::class, inversedBy: 'images')]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private Product $product;
-
-    #[ORM\ManyToOne(targetEntity: MediaAsset::class)]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
-    private MediaAsset $media;
-
     #[ORM\Column(length: 160, nullable: true)]
     private ?string $alt = null;
-
-    #[ORM\Column]
-    private int $position;
 
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
     public function __construct(
-        Product $product,
-        MediaAsset $media,
+        #[ORM\ManyToOne(targetEntity: Product::class, inversedBy: 'images')]
+        #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        private Product $product,
+        #[ORM\ManyToOne(targetEntity: MediaAsset::class)]
+        #[ORM\JoinColumn(nullable: false, onDelete: 'RESTRICT')]
+        private MediaAsset $media,
         ?string $alt = null,
-        int $position = 0,
+        #[ORM\Column]
+        private int $position = 0,
     ) {
-        $this->product = $product;
-        $this->media = $media;
         $this->alt = self::normalizeAlt($alt);
-        $this->position = $position;
         $this->createdAt = new \DateTimeImmutable();
     }
 

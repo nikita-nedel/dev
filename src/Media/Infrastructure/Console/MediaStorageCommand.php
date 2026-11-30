@@ -213,12 +213,6 @@ HELP);
             return false;
         }
 
-        foreach ($principal as $value) {
-            if ($this->isPublicPrincipal($value)) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($principal, fn ($value) => $this->isPublicPrincipal($value));
     }
 }

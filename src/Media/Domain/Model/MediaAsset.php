@@ -14,53 +14,34 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_media_asset_scope', columns: ['scope'])]
 class MediaAsset
 {
-    #[ORM\Id]
-    #[ORM\Column(type: 'guid')]
-    private string $id;
-
-    #[ORM\Column(length: 16, enumType: MediaScope::class)]
-    private MediaScope $scope;
-
-    #[ORM\Column(length: 32)]
-    private string $mimeType;
-
-    #[ORM\Column]
-    private int $width;
-
-    #[ORM\Column]
-    private int $height;
-
     /**
      * @var list<array{name: string, key: string, width: int, height: int, size: int, mimeType: string}>
      */
     #[ORM\Column(type: Types::JSON)]
     private array $variants;
 
-    #[ORM\Column]
-    private \DateTimeImmutable $createdAt;
-
     /**
      * @param list<MediaVariant> $variants
      */
     private function __construct(
-        string $id,
-        MediaScope $scope,
-        string $mimeType,
-        int $width,
-        int $height,
+        #[ORM\Id]
+        #[ORM\Column(type: 'guid')]
+        private string $id,
+        #[ORM\Column(length: 16, enumType: MediaScope::class)]
+        private MediaScope $scope,
+        #[ORM\Column(length: 32)]
+        private string $mimeType,
+        #[ORM\Column]
+        private int $width,
+        #[ORM\Column]
+        private int $height,
         array $variants,
-        \DateTimeImmutable $createdAt,
+        #[ORM\Column]
+        private \DateTimeImmutable $createdAt,
     ) {
         if ([] === $variants) {
             throw new DomainException('У медиафайла должен быть хотя бы один вариант.');
         }
-
-        $this->id = $id;
-        $this->scope = $scope;
-        $this->mimeType = $mimeType;
-        $this->width = $width;
-        $this->height = $height;
-        $this->createdAt = $createdAt;
         $this->variants = array_map(
             static fn (MediaVariant $variant): array => $variant->toArray(),
             $variants,
