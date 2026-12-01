@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Catalog\Presentation\Http\Form;
 
 use App\Catalog\Domain\Model\Category;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class CategoryFormData
 {
@@ -17,6 +18,8 @@ final class CategoryFormData
     public ?string $icon = null;
 
     public int $sortOrder = 0;
+
+    public ?UploadedFile $image = null;
 
     public static function fromCategory(Category $category): self
     {

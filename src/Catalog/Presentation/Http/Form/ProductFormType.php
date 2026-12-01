@@ -10,10 +10,13 @@ use App\Catalog\Presentation\Validation\ValidSku;
 use App\Seller\Domain\Model\Shop;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\All;
+use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotNull;
@@ -86,6 +89,23 @@ final class ProductFormType extends AbstractType
                 'attr' => ['class' => 'admin-input', 'rows' => 5],
                 'constraints' => [new Length(max: Product::DESCRIPTION_MAX_LENGTH)],
             ]);
+
+        if ($options['withImages']) {
+            $builder->add('images', FileType::class, [
+                'label' => 'Фотографии',
+                'required' => false,
+                'multiple' => true,
+                'attr' => ['accept' => 'image/jpeg,image/png,image/webp'],
+                'constraints' => [
+                    new All([
+                        new File(
+                            maxSize: '10M',
+                            maxSizeMessage: 'Файл больше 10 МБ.',
+                        ),
+                    ]),
+                ],
+            ]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -96,9 +116,11 @@ final class ProductFormType extends AbstractType
                 'shops' => [],
                 'shopLocked' => false,
                 'categories' => [],
+                'withImages' => false,
             ])
             ->setAllowedTypes('shops', 'array')
             ->setAllowedTypes('shopLocked', 'bool')
-            ->setAllowedTypes('categories', 'array');
+            ->setAllowedTypes('categories', 'array')
+            ->setAllowedTypes('withImages', 'bool');
     }
 }

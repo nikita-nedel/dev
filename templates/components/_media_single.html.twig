@@ -1,0 +1,37 @@
+{% set shape = shape|default('square') %}
+{% set size = size|default('md') %}
+<div class="media-single media-single--{{ shape }} media-single--{{ size }}"
+     data-media-single
+     data-upload-url="{{ upload_url }}"
+     data-delete-url="{{ delete_url }}"
+     data-csrf="{{ csrf_token }}"
+     data-fallback="{{ fallback|default('?') }}"
+     data-alt="{{ label }}">
+    <div class="media-single__preview" data-media-preview>
+        {% if image_url %}
+            <img src="{{ image_url }}" alt="{{ label }}">
+        {% else %}
+            <span class="media-single__fallback">{{ fallback|default('?') }}</span>
+        {% endif %}
+        <span class="media-single__progress" data-media-progress hidden><span></span></span>
+    </div>
+
+    <div class="media-single__body">
+        <div class="media-single__text">
+            <strong>{{ label }}</strong>
+            {% if hint is defined and hint %}<span>{{ hint }}</span>{% endif %}
+        </div>
+
+        <div class="media-single__actions">
+            <button type="button" class="btn-admin-outline btn-sm" data-media-pick>
+                <i class="bi bi-upload"></i> Загрузить
+            </button>
+            <button type="button" class="btn-icon" data-media-remove title="Удалить" {% if not image_url %}hidden{% endif %}>
+                <i class="bi bi-trash3"></i>
+            </button>
+        </div>
+
+        <input type="file" accept="image/jpeg,image/png,image/webp" data-media-input hidden>
+        <span class="media-single__error" data-media-error></span>
+    </div>
+</div>

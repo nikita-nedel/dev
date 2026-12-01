@@ -7,6 +7,7 @@ namespace App\Catalog\Presentation\Http\Form;
 use App\Catalog\Domain\Model\Category;
 use App\Catalog\Domain\Model\Product;
 use App\Seller\Domain\Model\Shop;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 final class ProductFormData
 {
@@ -21,6 +22,9 @@ final class ProductFormData
     public string $price = '';
 
     public ?string $description = null;
+
+    /** @var list<UploadedFile> */
+    public array $images = [];
 
     public static function fromProduct(Product $product, Shop $shop): self
     {

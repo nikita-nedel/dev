@@ -24,6 +24,7 @@
             <table class="orders-table">
                 <thead>
                 <tr>
+                    <th class="product-thumb-cell">Фото</th>
                     <th>Категория</th>
                     <th>Slug</th>
                 </tr>
@@ -31,6 +32,13 @@
                 <tbody>
                 {% for root in roots %}
                     <tr>
+                        <td class="product-thumb-cell">
+                            {% if root.image %}
+                                <img class="product-thumb" src="{{ media_url(root.image, 'icon') }}" alt="{{ root.name }}" loading="lazy" width="48" height="48">
+                            {% else %}
+                                <span class="product-thumb"><i class="bi bi-image"></i></span>
+                            {% endif %}
+                        </td>
                         <td>
                             <strong>
                                 {% if root.icon %}<i class="bi {{ root.icon }}"></i>{% endif %}
@@ -42,6 +50,13 @@
                     {% for child in root.children %}
                         {% if child.active %}
                             <tr>
+                                <td class="product-thumb-cell">
+                                    {% if child.image %}
+                                        <img class="product-thumb" src="{{ media_url(child.image, 'icon') }}" alt="{{ child.name }}" loading="lazy" width="48" height="48">
+                                    {% else %}
+                                        <span class="product-thumb"><i class="bi bi-image"></i></span>
+                                    {% endif %}
+                                </td>
                                 <td style="padding-left: 2.5rem;">
                                     <i class="bi bi-arrow-return-right text-secondary"></i>
                                     {{ child.name }}
@@ -52,7 +67,7 @@
                     {% endfor %}
                 {% else %}
                     <tr>
-                        <td colspan="2" class="clients-empty">
+                        <td colspan="3" class="clients-empty">
                             <i class="bi bi-tags"></i>
                             <p>Категорий пока нет</p>
                             <span>Админ ещё не создал ни одной категории</span>

@@ -25,6 +25,16 @@
                 <div class="form-group" style="grid-column: 1 / -1;">
                     {{ form_row(form.description) }}
                 </div>
+                {% if form.image is defined %}
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        {% include 'components/_media_create.html.twig' with {
+                            field: form.image,
+                            label: 'Фото категории',
+                            hint: 'Одно изображение: перетащите файл сюда или нажмите для выбора',
+                            max: 1
+                        } only %}
+                    </div>
+                {% endif %}
             </div>
             {% if category and category.parent %}
                 <p class="text-secondary" style="margin-top: 0.75rem;">
@@ -39,4 +49,25 @@
         </div>
         {{ form_end(form) }}
     </div>
+
+    {% if category %}
+        <div class="admin-panel" style="margin-top: 1rem;">
+            <div class="admin-panel-header">
+                <h2>Изображение категории</h2>
+            </div>
+            <div style="padding: 1.25rem 1.5rem;">
+                {% include 'components/_media_single.html.twig' with {
+                    upload_url: path('app_admin_category_image_upload', {id: category.id}),
+                    delete_url: path('app_admin_category_image_delete', {id: category.id}),
+                    csrf_token: csrf_token('category_image_' ~ category.id),
+                    image_url: category.image ? media_url(category.image, 'icon') : null,
+                    fallback: category.name|first|upper,
+                    label: 'Фото категории',
+                    hint: 'Показывается в каталоге и меню категорий',
+                    shape: 'square',
+                    size: 'md'
+                } only %}
+            </div>
+        </div>
+    {% endif %}
 {% endblock %}

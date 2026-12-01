@@ -1,0 +1,26 @@
+<div class="media-avatar-uploader"
+     data-media-single
+     data-upload-url="{{ upload_url }}"
+     data-delete-url="{{ delete_url }}"
+     data-csrf="{{ csrf_token }}"
+     data-fallback="{{ initials|default('?') }}"
+     data-alt="{{ alt|default('Аватар') }}">
+    <div class="media-avatar-uploader__preview" data-media-preview>
+        {% if image_url %}
+            <img src="{{ image_url }}" alt="{{ alt|default('Аватар') }}">
+        {% else %}
+            <span>{{ initials|default('?') }}</span>
+        {% endif %}
+        <span class="media-single__progress" data-media-progress hidden><span></span></span>
+    </div>
+
+    <button type="button" class="media-avatar-uploader__edit" data-media-pick title="Загрузить фото">
+        <i class="bi bi-camera"></i>
+    </button>
+    <button type="button" class="media-avatar-uploader__remove" data-media-remove title="Удалить фото" {% if not image_url %}hidden{% endif %}>
+        <i class="bi bi-x-lg"></i>
+    </button>
+
+    <input type="file" accept="image/jpeg,image/png,image/webp" data-media-input hidden>
+    <span class="media-single__error" data-media-error></span>
+</div>

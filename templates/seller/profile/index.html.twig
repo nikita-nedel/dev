@@ -9,6 +9,7 @@
     {% set storeInn = activeShop is not null ? activeShop.inn : null %}
     {% set storeDescription = activeShop is not null ? activeShop.description : null %}
     {% set storePhone = activeShop is not null ? activeShop.contactPhone : null %}
+    {% set shopLogo = activeShop is not null ? activeShop.logo : null %}
     {% set registrationDate = seller.createdAt ? seller.createdAt|date('d.m.Y') : '—' %}
     {% set approvalDate = seller.approvedAt ? seller.approvedAt|date('d.m.Y') : null %}
     {% set activeShare = activeShopStats.total > 0 ? (activeShopStats.active / activeShopStats.total * 100)|round : 0 %}
@@ -28,7 +29,17 @@
     <div class="seller-profile">
         <section class="seller-hero">
             <div class="seller-hero__main">
-                <div class="seller-avatar" aria-hidden="true">{{ initials }}</div>
+                {% set sellerAvatar = customerProfile is not null ? customerProfile.avatar : null %}
+                <div class="seller-avatar-wrap">
+                    {% include 'components/_avatar_uploader.html.twig' with {
+                        upload_url: path('app_seller_profile_avatar_upload'),
+                        delete_url: path('app_seller_profile_avatar_delete'),
+                        csrf_token: csrf_token('profile_avatar'),
+                        image_url: sellerAvatar ? media_url(sellerAvatar, 'avatar') : null,
+                        initials: initials,
+                        alt: fullName ~ ' — аватар'
+                    } only %}
+                </div>
                 <div class="seller-hero__identity">
                     <span class="seller-hero__eyebrow">Личный кабинет продавца</span>
                     <h2>{{ fullName }}</h2>
@@ -242,7 +253,13 @@
 
                     <div class="seller-store">
                         <div class="seller-store__cover">
-                            <span class="seller-store__mark">{{ storeName|first|upper }}</span>
+                            <span class="seller-store__mark {{ shopLogo ? 'has-image' : '' }}">
+                                {% if shopLogo %}
+                                    <img src="{{ media_url(shopLogo, 'small') }}" alt="{{ storeName }} — логотип">
+                                {% else %}
+                                    {{ storeName|first|upper }}
+                                {% endif %}
+                            </span>
                             <div class="seller-store__cover-text">
                                 <strong>{{ storeName }}</strong>
                                 <span>{{ storeLegalName ?: 'Юридическое название пока не указано' }}</span>
@@ -251,6 +268,22 @@
                                 Открыть витрину <i class="bi bi-arrow-up-right"></i>
                             </a>
                         </div>
+
+                        {% if activeShop %}
+                            <div style="margin-top: 0.8rem;">
+                                {% include 'components/_media_single.html.twig' with {
+                                    upload_url: path('app_seller_shop_logo_upload', {id: activeShop.id}),
+                                    delete_url: path('app_seller_shop_logo_delete', {id: activeShop.id}),
+                                    csrf_token: csrf_token('shop_logo_' ~ activeShop.id),
+                                    image_url: shopLogo ? media_url(shopLogo, 'logo') : null,
+                                    fallback: storeName|first|upper,
+                                    label: 'Логотип магазина',
+                                    hint: 'Квадратное изображение, до 10 МБ',
+                                    shape: 'square',
+                                    size: 'sm'
+                                } only %}
+                            </div>
+                        {% endif %}
 
                         <div class="seller-store__stats">
                             <div class="seller-store-stat">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Catalog\Infrastructure\Doctrine\Repository;
 
 use App\Catalog\Domain\Model\Product;
+use App\Catalog\Domain\Model\ProductImage;
 use App\Catalog\Domain\Repository\ProductRepositoryInterface;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
@@ -50,6 +51,38 @@ final class DoctrineProductRepository extends ServiceEntityRepository implements
         return $qb
             ->andWhere('p.shopId IN (:shopIds)')
             ->setParameter('shopIds', $shopIds);
+    }
+
+    public function findPrimaryImagesByProductIds(array $productIds): array
+    {
+        if ([] === $productIds) {
+            return [];
+        }
+
+        /** @var list<ProductImage> $images */
+        $images = $this->getEntityManager()
+            ->createQueryBuilder()
+            ->select('i', 'm')
+            ->from(ProductImage::class, 'i')
+            ->leftJoin('i.media', 'm')
+            ->andWhere('i.product IN (:productIds)')
+            ->setParameter('productIds', $productIds)
+            ->orderBy('i.position', 'ASC')
+            ->addOrderBy('i.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        $primary = [];
+
+        foreach ($images as $image) {
+            $productId = $image->getProduct()->getId();
+
+            if (null !== $productId && !isset($primary[$productId])) {
+                $primary[$productId] = $image;
+            }
+        }
+
+        return $primary;
     }
 
     public function existsByShopAndSku(int $shopId, string $sku, ?int $excludeProductId = null): bool

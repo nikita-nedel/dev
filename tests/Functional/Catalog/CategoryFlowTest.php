@@ -240,7 +240,11 @@ final class CategoryFlowTest extends FunctionalTestCase
         }
 
         $this->client->submit($form);
-        $this->assertRedirectedTo('/admin/categories');
+        self::assertResponseStatusCodeSame(302);
+        self::assertMatchesRegularExpression(
+            '#^/admin/categories/\d+/edit$#',
+            (string) $this->client->getResponse()->headers->get('Location'),
+        );
     }
 
     private function categoryByName(string $name): Category

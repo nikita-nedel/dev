@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Catalog\Domain\Model;
 
+use App\Media\Domain\Model\MediaAsset;
 use App\Shared\Domain\Exception\DomainException;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -15,6 +16,7 @@ use Gedmo\Mapping\Annotation as Gedmo;
 #[ORM\Table(name: 'category')]
 #[ORM\UniqueConstraint(name: 'uniq_category_slug', columns: ['slug'])]
 #[ORM\Index(name: 'idx_category_parent', columns: ['parent_id'])]
+#[ORM\Index(name: 'idx_category_image', columns: ['image_id'])]
 class Category
 {
     public const int NAME_MAX_LENGTH = 120;
@@ -41,6 +43,10 @@ class Category
 
     #[ORM\Column(length: 40, nullable: true)]
     private ?string $icon = null;
+
+    #[ORM\ManyToOne(targetEntity: MediaAsset::class)]
+    #[ORM\JoinColumn(name: 'image_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?MediaAsset $image = null;
 
     #[ORM\Column]
     private bool $isActive = true;
@@ -160,6 +166,16 @@ class Category
     public function getIcon(): ?string
     {
         return $this->icon;
+    }
+
+    public function getImage(): ?MediaAsset
+    {
+        return $this->image;
+    }
+
+    public function changeImage(?MediaAsset $image): void
+    {
+        $this->image = $image;
     }
 
     public function getSortOrder(): int

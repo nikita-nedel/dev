@@ -45,6 +45,16 @@
                 <div class="form-group" style="grid-column: 1 / -1;">
                     {{ form_row(form.description) }}
                 </div>
+                {% if form.images is defined %}
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        {% include 'components/_media_create.html.twig' with {
+                            field: form.images,
+                            label: 'Фотографии товара',
+                            hint: 'Можно выбрать до 10 файлов: перетащите их сюда или нажмите для выбора',
+                            max: 10
+                        } only %}
+                    </div>
+                {% endif %}
             </div>
         </div>
         <div class="admin-form-actions">
