@@ -28,7 +28,7 @@ final class CategoryFormType extends AbstractType
                 'label' => 'Родительская категория',
                 'choices' => $options['parents'],
                 'choice_label' => static fn (Category $category): string => $category->getName(),
-                'choice_value' => static fn (?Category $category): string => (string)$category?->getId(),
+                'choice_value' => static fn (?Category $category): string => (string) $category?->getId(),
                 'placeholder' => '— Корневая категория —',
                 'required' => false,
                 'attr' => ['class' => 'admin-select'],
