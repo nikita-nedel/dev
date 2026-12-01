@@ -56,4 +56,9 @@ final class InMemoryProductRepository implements ProductRepositoryInterface
 
         return false;
     }
+
+    public function findPrimaryImagesByProductIds(array $productIds): array
+    {
+        return [];
+    }
 }

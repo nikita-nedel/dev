@@ -1,0 +1,11 @@
+<div class="media-create" data-media-create data-max="{{ max|default(10) }}">
+    <label class="media-create__drop" data-media-create-drop>
+        {{ form_widget(field, {attr: {class: 'media-create__input'}}) }}
+        <i class="bi bi-cloud-arrow-up"></i>
+        <strong>{{ label|default('Добавить фотографии') }}</strong>
+        <span>{{ hint|default('Перетащите файлы сюда или нажмите, чтобы выбрать') }}</span>
+    </label>
+
+    <div class="media-create__preview" data-media-create-preview></div>
+    {{ form_errors(field) }}
+</div>

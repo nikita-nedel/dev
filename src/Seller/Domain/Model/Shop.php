@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Seller\Domain\Model;
 
 use App\Identity\Domain\Model\Seller;
+use App\Media\Domain\Model\MediaAsset;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'shop')]
 #[ORM\Index(name: 'idx_shop_seller', columns: ['seller_id'])]
+#[ORM\Index(name: 'idx_shop_logo', columns: ['logo_id'])]
 class Shop
 {
     public const int NAME_MAX_LENGTH = 255;
@@ -34,6 +36,10 @@ class Shop
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $contactPhone = null;
+
+    #[ORM\ManyToOne(targetEntity: MediaAsset::class)]
+    #[ORM\JoinColumn(name: 'logo_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?MediaAsset $logo = null;
 
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
@@ -131,6 +137,17 @@ class Shop
     public function getContactPhone(): ?string
     {
         return $this->contactPhone;
+    }
+
+    public function getLogo(): ?MediaAsset
+    {
+        return $this->logo;
+    }
+
+    public function changeLogo(?MediaAsset $logo): void
+    {
+        $this->logo = $logo;
+        $this->updatedAt = new \DateTimeImmutable();
     }
 
     public function getCreatedAt(): \DateTimeImmutable

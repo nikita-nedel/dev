@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Identity\Domain\Model;
 
+use App\Media\Domain\Model\MediaAsset;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'customer_profile')]
+#[ORM\Index(name: 'idx_customer_profile_avatar', columns: ['avatar_id'])]
 #[UniqueEntity(fields: ['phone'], message: 'Этот номер телефона уже используется')]
 class CustomerProfile
 {
@@ -29,6 +31,10 @@ class CustomerProfile
 
     #[ORM\Column(length: 255, unique: true)]
     private ?string $phone = null;
+
+    #[ORM\ManyToOne(targetEntity: MediaAsset::class)]
+    #[ORM\JoinColumn(name: 'avatar_id', referencedColumnName: 'id', nullable: true, onDelete: 'SET NULL')]
+    private ?MediaAsset $avatar = null;
 
     public function getId(): ?int
     {
@@ -79,6 +85,18 @@ class CustomerProfile
     public function setPhone(string $phone): static
     {
         $this->phone = $phone;
+
+        return $this;
+    }
+
+    public function getAvatar(): ?MediaAsset
+    {
+        return $this->avatar;
+    }
+
+    public function setAvatar(?MediaAsset $avatar): static
+    {
+        $this->avatar = $avatar;
 
         return $this;
     }

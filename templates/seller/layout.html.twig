@@ -60,7 +60,13 @@
                 {% set sellerDisplayName = sellerCustomerProfile is not null ? sellerCustomerProfile.fullName : app.user.email %}
                 <div class="admin-topbar-actions">
                     <a href="{{ path('app_seller_profile') }}" class="admin-user-badge" title="Профиль продавца">
-                        <span class="avatar">{{ sellerDisplayName|first|upper }}</span>
+                        <span class="avatar">
+                            {% if sellerCustomerProfile is not null and sellerCustomerProfile.avatar %}
+                                <img src="{{ media_url(sellerCustomerProfile.avatar, 'small') }}" alt="">
+                            {% else %}
+                                {{ sellerDisplayName|first|upper }}
+                            {% endif %}
+                        </span>
                         <span>{{ sellerDisplayName }}</span>
                     </a>
                 </div>

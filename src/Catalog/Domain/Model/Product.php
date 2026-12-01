@@ -337,6 +337,57 @@ class Product
         $this->touch();
     }
 
+    /**
+     * @param list<int> $imageIds
+     */
+    public function reorderImages(array $imageIds): void
+    {
+        $this->assertEditable();
+
+        $images = $this->images->toArray();
+
+        if (count($imageIds) !== count($images)) {
+            throw new DomainException('Нужно передать все фотографии товара.');
+        }
+
+        if (count(array_unique($imageIds)) !== count($imageIds)) {
+            throw new DomainException('Список фотографий содержит повторяющиеся id.');
+        }
+
+        $byId = [];
+
+        foreach ($images as $image) {
+            $imageId = $image->getId();
+
+            if (null === $imageId) {
+                throw new DomainException('Нельзя сортировать несохранённые фотографии.');
+            }
+
+            $byId[$imageId] = $image;
+        }
+
+        $ordered = [];
+
+        foreach ($imageIds as $imageId) {
+            if (!isset($byId[$imageId])) {
+                throw new DomainException('Фотография не принадлежит этому товару.');
+            }
+
+            $ordered[] = $byId[$imageId];
+            unset($byId[$imageId]);
+        }
+
+        if ([] !== $byId) {
+            throw new DomainException('Не все фотографии товара переданы в новом порядке.');
+        }
+
+        foreach ($ordered as $position => $image) {
+            $image->moveTo($position);
+        }
+
+        $this->touch();
+    }
+
     public function findImage(int $imageId): ?ProductImage
     {
         foreach ($this->images as $image) {

@@ -22,6 +22,8 @@ use App\Catalog\Domain\Repository\ProductRepositoryInterface;
 use App\Catalog\Presentation\Http\Form\ProductFormData;
 use App\Catalog\Presentation\Http\Form\ProductFormType;
 use App\Identity\Domain\Model\Seller;
+use App\Media\Application\Service\ImageUploader;
+use App\Media\Domain\Model\MediaScope;
 use App\Seller\Domain\Model\Shop;
 use App\Seller\Domain\Repository\ShopRepositoryInterface;
 use App\Shared\Domain\ValueObject\Actor;
@@ -29,6 +31,7 @@ use App\Shared\Domain\ValueObject\Money;
 use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,6 +51,7 @@ final class SellerProductsController extends AbstractController
         private readonly UpdateProductHandler $updateProduct,
         private readonly PublishProductHandler $publishProduct,
         private readonly ArchiveProductHandler $archiveProduct,
+        private readonly ImageUploader $imageUploader,
     ) {
     }
 
@@ -73,9 +77,18 @@ final class SellerProductsController extends AbstractController
             20,
         );
 
+        $productIds = [];
+
+        foreach ($pagination->getItems() as $product) {
+            if ($product instanceof Product && null !== $product->getId()) {
+                $productIds[] = $product->getId();
+            }
+        }
+
         return $this->render('seller/products/index.html.twig', [
             'pagination' => $pagination,
             'shopNames' => $shopNames,
+            'primaryImages' => $this->products->findPrimaryImagesByProductIds($productIds),
         ]);
     }
 
@@ -117,6 +130,7 @@ final class SellerProductsController extends AbstractController
         $form = $this->createForm(ProductFormType::class, $data, [
             'shops' => $shops,
             'categories' => $this->categoryChoices(),
+            'withImages' => true,
         ]);
         $form->handleRequest($request);
 
@@ -134,7 +148,7 @@ final class SellerProductsController extends AbstractController
             }
 
             try {
-                ($this->createProduct)(new CreateProduct(
+                $product = ($this->createProduct)(new CreateProduct(
                     shopId: (int) $shop->getId(),
                     category: $category,
                     name: $data->name,
@@ -144,9 +158,11 @@ final class SellerProductsController extends AbstractController
                     description: $data->description,
                 ));
 
+                $this->attachImages($product, $data->images);
+
                 $this->addFlash('success', 'Товар создан.');
 
-                return $this->redirectToRoute('app_seller_products');
+                return $this->redirectToRoute('app_seller_products_edit', ['id' => $product->getId()]);
             } catch (\RuntimeException | \InvalidArgumentException $exception) {
                 $form->addError(new FormError($exception->getMessage()));
             }
@@ -265,6 +281,37 @@ final class SellerProductsController extends AbstractController
         }
 
         return $this->redirectToRoute('app_seller_products');
+    }
+
+    /**
+     * @param list<UploadedFile> $images
+     */
+    private function attachImages(Product $product, array $images): void
+    {
+        $errors = [];
+
+        foreach ($images as $file) {
+            $asset = null;
+
+            try {
+                $asset = $this->imageUploader->upload($file, MediaScope::Product);
+                $product->addImage($asset);
+                $this->products->flush();
+            } catch (\Throwable $exception) {
+                if (null !== $asset) {
+                    try {
+                        $this->imageUploader->delete($asset);
+                    } catch (\Throwable) {
+                    }
+                }
+
+                $errors[] = $exception->getMessage();
+            }
+        }
+
+        if ([] !== $errors) {
+            $this->addFlash('error', 'Товар создан, но часть фото не загрузилась: ' . implode(' ', array_unique($errors)));
+        }
     }
 
     private function requireSeller(): Seller

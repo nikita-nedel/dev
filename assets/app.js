@@ -1,6 +1,10 @@
 import * as bootstrap from 'bootstrap';
 import './styles/global.scss';
+import './styles/media.scss';
 import 'bootstrap-icons/font/bootstrap-icons.css';
+
+import './media-uploader';
+import './media-create';
 
 window.bootstrap = bootstrap;
 

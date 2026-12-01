@@ -25,7 +25,19 @@
     <div class="container profile-layout">
         <section class="profile-hero" aria-labelledby="profile-name">
             <div class="profile-identity">
-                <span class="profile-avatar" aria-hidden="true">{% set profileName = app.user.fullName|default(app.user.userIdentifier) %}{{ profileName|split(' ')|first|first|upper }}{{ profileName|split(' ')|length > 1 ? profileName|split(' ')|last|first|upper : '' }}</span>
+                {% set profileName = app.user.fullName|default(app.user.userIdentifier) %}
+                {% set customerProfile = app.user.profile %}
+                {% set customerAvatar = customerProfile is not null ? customerProfile.avatar : null %}
+                <div class="profile-avatar-wrap">
+                    {% include 'components/_avatar_uploader.html.twig' with {
+                        upload_url: path('app_profile_avatar_upload'),
+                        delete_url: path('app_profile_avatar_delete'),
+                        csrf_token: csrf_token('profile_avatar'),
+                        image_url: customerAvatar ? media_url(customerAvatar, 'avatar') : null,
+                        initials: profileName|split(' ')|first|first|upper ~ (profileName|split(' ')|length > 1 ? profileName|split(' ')|last|first|upper : ''),
+                        alt: profileName ~ ' — аватар'
+                    } only %}
+                </div>
                 <div>
                     <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
                         <h1 id="profile-name">{{ app.user.fullName|default(app.user.firstName|default('Покупатель')) }}</h1>

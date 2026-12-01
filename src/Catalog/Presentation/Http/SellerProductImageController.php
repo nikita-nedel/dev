@@ -14,6 +14,7 @@ use App\Seller\Domain\Repository\ShopRepositoryInterface;
 use App\Shared\Domain\Exception\DomainException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -60,7 +61,6 @@ final class SellerProductImageController extends AbstractController
             try {
                 $this->uploader->delete($asset);
             } catch (\Throwable) {
-                // Оставим сироту фоновой уборке.
             }
 
             if ($exception instanceof DomainException) {
@@ -75,6 +75,10 @@ final class SellerProductImageController extends AbstractController
                 'id' => $image->getId(),
                 'url' => $this->urls->publicUrl($asset, 'card'),
                 'thumb' => $this->urls->publicUrl($asset, 'thumb'),
+                'deleteUrl' => $this->generateUrl('app_seller_product_images_delete', [
+                    'id' => $id,
+                    'imageId' => $image->getId(),
+                ]),
             ], Response::HTTP_CREATED);
         }
 
@@ -83,13 +87,55 @@ final class SellerProductImageController extends AbstractController
         return $this->redirectToRoute('app_seller_products_edit', ['id' => $id]);
     }
 
+    #[Route('/reorder', name: 'reorder', methods: ['POST'])]
+    public function reorder(int $id, Request $request): JsonResponse
+    {
+        $seller = $this->requireSeller();
+        $product = $this->requireOwnedProduct($id, $seller);
+
+        $payload = json_decode($request->getContent(), true);
+        $ids = is_array($payload) ? ($payload['ids'] ?? null) : $request->request->all('ids');
+        $token = $request->request->getString('_token');
+
+        if ('' === $token && is_array($payload)) {
+            $token = (string) ($payload['_token'] ?? '');
+        }
+
+        if (!$this->isCsrfTokenValid('product_images_' . $id, $token)) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if (!is_array($ids) || [] === $ids) {
+            return $this->json(['error' => 'Передайте полный список фотографий.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $normalized = [];
+
+        foreach ($ids as $value) {
+            if (!is_int($value) && !(is_string($value) && ctype_digit($value))) {
+                return $this->json(['error' => 'Некорректный id фотографии.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            $normalized[] = (int) $value;
+        }
+
+        try {
+            $product->reorderImages($normalized);
+            $this->products->flush();
+        } catch (DomainException $exception) {
+            return $this->json(['error' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return $this->json(['ok' => true]);
+    }
+
     #[Route('/{imageId}', name: 'delete', requirements: ['imageId' => '\d+'], methods: ['POST'])]
     public function delete(int $id, int $imageId, Request $request): Response
     {
         $seller = $this->requireSeller();
         $product = $this->requireOwnedProduct($id, $seller);
 
-        if (!$this->isCsrfTokenValid('product_image_delete_' . $id . '_' . $imageId, $request->request->getString('_token'))) {
+        if (!$this->isCsrfTokenValid('product_images_' . $id, $request->request->getString('_token'))) {
             throw $this->createAccessDeniedException();
         }
 
@@ -108,6 +154,10 @@ final class SellerProductImageController extends AbstractController
             $this->uploader->delete($media);
         } catch (\Throwable) {
             $this->addFlash('error', 'Фото убрано из товара, но файл не удалился — почистим фоновой задачей.');
+        }
+
+        if ($request->isXmlHttpRequest()) {
+            return $this->json(['ok' => true]);
         }
 
         $this->addFlash('success', 'Фотография удалена.');

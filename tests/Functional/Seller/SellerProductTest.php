@@ -36,7 +36,11 @@ final class SellerProductTest extends FunctionalTestCase
             'product_form[description]' => 'Плотный хлопок',
         ]);
         $this->client->submit($form);
-        $this->assertRedirectedTo('/seller/products');
+        self::assertResponseStatusCodeSame(302);
+        self::assertMatchesRegularExpression(
+            '#^/seller/products/\d+/edit$#',
+            (string) $this->client->getResponse()->headers->get('Location'),
+        );
 
         $this->em()->clear();
         $product = $this->em()->getRepository(Product::class)->findOneBy(['sku' => 'CL-001']);

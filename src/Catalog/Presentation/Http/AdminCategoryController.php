@@ -15,8 +15,15 @@ use App\Catalog\Domain\Repository\CategoryRepositoryInterface;
 use App\Catalog\Domain\Repository\CategoryRequestRepositoryInterface;
 use App\Catalog\Presentation\Http\Form\CategoryFormData;
 use App\Catalog\Presentation\Http\Form\CategoryFormType;
+use App\Media\Application\Port\MediaUrlGeneratorInterface;
+use App\Media\Application\Service\ImageUploader;
+use App\Media\Domain\Model\MediaScope;
+use App\Shared\Domain\Exception\DomainException;
+use App\Shared\Domain\Port\TransactionManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -32,6 +39,9 @@ final class AdminCategoryController extends AbstractController
         private readonly CreateCategoryHandler $createCategory,
         private readonly UpdateCategoryHandler $updateCategory,
         private readonly SetCategoryActiveHandler $setActive,
+        private readonly ImageUploader $uploader,
+        private readonly MediaUrlGeneratorInterface $urls,
+        private readonly TransactionManagerInterface $transactions,
     ) {
     }
 
@@ -67,12 +77,13 @@ final class AdminCategoryController extends AbstractController
         $data = new CategoryFormData();
         $form = $this->createForm(CategoryFormType::class, $data, [
             'parents' => $this->parentChoices(),
+            'withImage' => true,
         ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                ($this->createCategory)(new CreateCategory(
+                $category = ($this->createCategory)(new CreateCategory(
                     parent: $data->parent,
                     name: $data->name,
                     description: $data->description,
@@ -80,9 +91,11 @@ final class AdminCategoryController extends AbstractController
                     sortOrder: $data->sortOrder,
                 ));
 
+                $this->attachCategoryImage($category, $data->image);
+
                 $this->addFlash('success', 'Категория создана.');
 
-                return $this->redirectToRoute('app_admin_category_index');
+                return $this->redirectToRoute('app_admin_category_edit', ['id' => $category->getId()]);
             } catch (\RuntimeException $exception) {
                 $form->addError(new FormError($exception->getMessage()));
             }
@@ -157,10 +170,119 @@ final class AdminCategoryController extends AbstractController
         return $this->redirectToRoute('app_admin_category_index');
     }
 
+    private function attachCategoryImage(Category $category, ?UploadedFile $image): void
+    {
+        if (null === $image) {
+            return;
+        }
+
+        $asset = null;
+
+        try {
+            $asset = $this->uploader->upload($image, MediaScope::Category);
+            $this->transactions->transactional(fn () => $category->changeImage($asset));
+        } catch (\Throwable $exception) {
+            if (null !== $asset) {
+                try {
+                    $this->uploader->delete($asset);
+                } catch (\Throwable) {
+                }
+            }
+
+            $this->addFlash('error', 'Категория создана, но фото не загрузилось: ' . $exception->getMessage());
+        }
+    }
+
+    #[Route('/{id}/image', name: 'image_upload', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function uploadImage(Category $category, Request $request): Response
+    {
+        $this->assertCsrf($request, 'category_image_' . $category->getId());
+
+        $file = $request->files->get('image');
+
+        if (!$file instanceof UploadedFile) {
+            return $this->imageError($request, $category, 'Выберите файл изображения.', Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            $asset = $this->uploader->upload($file, MediaScope::Category);
+        } catch (DomainException $exception) {
+            return $this->imageError($request, $category, $exception->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $old = $category->getImage();
+
+        try {
+            $this->transactions->transactional(fn () => $category->changeImage($asset));
+        } catch (\Throwable $exception) {
+            try {
+                $this->uploader->delete($asset);
+            } catch (\Throwable) {
+            }
+
+            throw $exception;
+        }
+
+        if (null !== $old) {
+            try {
+                $this->uploader->delete($old);
+            } catch (\Throwable) {
+            }
+        }
+
+        if ($request->isXmlHttpRequest()) {
+            return $this->json([
+                'url' => $this->urls->publicUrl($asset, 'icon'),
+                'master' => $this->urls->publicUrl($asset, 'master'),
+            ]);
+        }
+
+        $this->addFlash('success', 'Изображение категории обновлено.');
+
+        return $this->redirectToRoute('app_admin_category_edit', ['id' => $category->getId()]);
+    }
+
+    #[Route('/{id}/image/delete', name: 'image_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function deleteImage(Category $category, Request $request): Response
+    {
+        $this->assertCsrf($request, 'category_image_' . $category->getId());
+
+        $old = $category->getImage();
+
+        if (null === $old) {
+            return $request->isXmlHttpRequest()
+                ? $this->json(['ok' => true])
+                : $this->redirectToRoute('app_admin_category_edit', ['id' => $category->getId()]);
+        }
+
+        $this->transactions->transactional(fn () => $category->changeImage(null));
+
+        try {
+            $this->uploader->delete($old);
+        } catch (\Throwable) {
+        }
+
+        if ($request->isXmlHttpRequest()) {
+            return $this->json(['ok' => true]);
+        }
+
+        $this->addFlash('success', 'Изображение категории удалено.');
+
+        return $this->redirectToRoute('app_admin_category_edit', ['id' => $category->getId()]);
+    }
+
+    private function imageError(Request $request, Category $category, string $message, int $status): Response
+    {
+        if ($request->isXmlHttpRequest()) {
+            return new JsonResponse(['error' => $message], $status);
+        }
+
+        $this->addFlash('error', $message);
+
+        return $this->redirectToRoute('app_admin_category_edit', ['id' => $category->getId()]);
+    }
+
     /**
-     * Родителями могут быть только активные корни без товаров:
-     * иначе подкатегорию создать нельзя.
-     *
      * @return list<Category>
      */
     private function parentChoices(): array

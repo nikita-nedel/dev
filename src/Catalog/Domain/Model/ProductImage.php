@@ -46,6 +46,11 @@ class ProductImage
         return $this->id;
     }
 
+    public function getProduct(): Product
+    {
+        return $this->product;
+    }
+
     public function getMedia(): MediaAsset
     {
         return $this->media;
@@ -59,6 +64,15 @@ class ProductImage
     public function getPosition(): int
     {
         return $this->position;
+    }
+
+    public function moveTo(int $position): void
+    {
+        if ($position < 0) {
+            throw new \InvalidArgumentException('Позиция не может быть отрицательной.');
+        }
+
+        $this->position = $position;
     }
 
     private static function normalizeAlt(?string $alt): ?string

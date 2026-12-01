@@ -27,6 +27,7 @@
                 <table class="orders-table">
                     <thead>
                     <tr>
+                        <th class="product-thumb-cell">Фото</th>
                         <th>Название / Артикул</th>
                         <th>Магазин</th>
                         <th>Категория</th>
@@ -38,6 +39,20 @@
                     <tbody>
                     {% for product in pagination %}
                         <tr>
+                            <td class="product-thumb-cell">
+                                {% set primaryImage = primaryImages[product.id] is defined ? primaryImages[product.id] : null %}
+                                {% if primaryImage %}
+                                    <img class="product-thumb"
+                                         src="{{ media_url(primaryImage.media, 'thumb') }}"
+                                         alt="{{ primaryImage.alt ?? product.name }}"
+                                         loading="lazy"
+                                         width="48" height="48">
+                                {% else %}
+                                    <span class="product-thumb" title="Нет фотографии">
+                                        <i class="bi bi-image"></i>
+                                    </span>
+                                {% endif %}
+                            </td>
                             <td>
                                 <div class="client-cell-main">
                                     <div>
@@ -95,7 +110,7 @@
                         </tr>
                     {% else %}
                         <tr>
-                            <td colspan="6" class="clients-empty">
+                            <td colspan="7" class="clients-empty">
                                 <i class="bi bi-box"></i>
                                 <p>Товаров пока нет</p>
                                 <span>Добавьте первый товар</span>
